@@ -196,6 +196,9 @@ There is no analytics.
 
 ## Licenses and credits
 
+Built by [Senuth Dintharu](https://github.com/Senuth2004) together with
+[Claude Code](https://claude.com/claude-code) (Anthropic) as an AI pair programmer.
+
 | Package | License |
 |---|---|
 | [kociemba](https://github.com/muodov/kociemba) (two-phase solver by Herbert Kociemba, Python/C port by muodov) | **GPL-2.0**. Check obligations before distributing CubePilot. |
