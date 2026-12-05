@@ -1,0 +1,4 @@
+# Keep script line endings correct on every OS (Git on Windows may convert otherwise).
+*.sh  text eol=lf
+*.py  text eol=lf
+*.bat text eol=crlf

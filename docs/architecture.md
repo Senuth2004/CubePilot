@@ -122,6 +122,8 @@ kociemba (kociemba returns a non-empty sequence for the solved cube).
 | Decision | Why |
 |---|---|
 | **Python 3.14** (system) instead of 3.12 | 3.12 isn't installed. All pinned deps install and pass tests on 3.14 (kociemba builds its C extension; OpenCV ships cp314 wheels). If something breaks later, `uv python install 3.12` is a user-level fallback. |
+| **OpenCV 4.14** instead of 5.x | OpenCV 5.x ships macOS wheels only for macOS 15+. 4.14 has wheels for Windows, Linux and macOS 13+ (arm64) / 14+ (x86_64) and passes the same tests. |
+| **`start.py`** one-command starter | Plain Python (no shell features), so the same script runs on Windows, macOS and Linux. `start.sh`/`start.bat` are thin wrappers. It starts uvicorn and Vite directly (not via npm/npx) so Ctrl+C leaves no orphan processes. Only Linux has been run; Windows/macOS were checked by package/wheel availability. |
 | **Raw three.js** instead of React Three Fiber | The turn animation is imperative (re-parent, animate, snap, permute). R3F would add a dependency and wouldn't make that simpler. |
 | Render on demand | No continuous render loop. Frames are drawn only on orbit, resize or during a turn, which is cheap on Iris Xe. DPR is capped at 1.5, with no shadows or post-processing. |
 | Own validation instead of relying on kociemba | kociemba only says "Probably cubestring is invalid". We need specific, actionable error codes. |
