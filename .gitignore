@@ -1,0 +1,24 @@
+# Python
+backend/.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Node
+frontend/node_modules/
+frontend/dist/
+*.tsbuildinfo
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+
+# Local env
+.env
+
+# Local working notes and AI-assistant files (kept on this machine, not published)
+CLAUDE.md
+PROGRESS.md
+docs/progress.md
+.claude/
