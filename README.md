@@ -43,7 +43,10 @@ terminal to stop everything.
 
 - Packages are reinstalled only when `backend/requirements.txt` or
   `frontend/package-lock.json` change.
-- Ports in use? Choose others:
+- **Ports already in use?** Nothing to do: if 8000 or 5173 is taken by another
+  program, CubePilot picks the next free port and tells you which. The
+  browser opens at the right address.
+- To choose ports yourself (advanced):
   - macOS/Linux: `CUBEPILOT_API_PORT=8001 CUBEPILOT_WEB_PORT=5174 python3 start.py`
   - Windows (cmd): `set CUBEPILOT_API_PORT=8001` and `set CUBEPILOT_WEB_PORT=5174`, then `py start.py`
   - Windows (PowerShell): `$env:CUBEPILOT_API_PORT=8001; $env:CUBEPILOT_WEB_PORT=5174; py start.py`
@@ -179,7 +182,7 @@ limitations).
 | **"Installing Python packages failed"** | Almost always the missing C compiler for `kociemba`. Install it for your OS (see Requirements), then run the start command again. |
 | **PowerShell refuses `Activate.ps1`** | Use cmd's `.venv\Scripts\activate`, or allow scripts for your user only: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`. (`start.py` doesn't need activation.) |
 | **"Backend offline"** in the header | The backend isn't running. With `start.py` read the terminal messages; manually, check Terminal 1 prints `Uvicorn running on http://127.0.0.1:8000`. |
-| **Port already in use** | Another program (or a second CubePilot) uses 8000/5173. Stop it or pick other ports (see Quick start). Find it with `ss -ltnp` (Linux), `lsof -i :8000` (macOS) or `netstat -ano \| findstr :8000` (Windows). |
+| **Port already in use** | `start.py` moves to the next free port by itself. You only see this error if you set `CUBEPILOT_API_PORT`/`CUBEPILOT_WEB_PORT` to a busy port, or in the manual setup: pick another port, or find the program with `ss -ltnp` (Linux), `lsof -i :8000` (macOS) or `netstat -ano \| findstr :8000` (Windows). |
 | **Camera permission denied** | Allow the camera for `localhost` in the address-bar site settings, then press Start camera again. On macOS also allow your browser in **System Settings → Privacy & Security → Camera**; on Windows in **Settings → Privacy & security → Camera**. |
 | **Camera busy / "failed to start"** | Close other apps using the webcam (Zoom, Teams, OBS, another browser tab). On Linux, `fuser /dev/video0` shows which process holds it. |
 | **No camera found (Linux)** | Check `ls /dev/video*`. Flatpak browsers need device access (e.g. in Flatseal). |

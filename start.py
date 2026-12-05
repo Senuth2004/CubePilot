@@ -8,8 +8,8 @@ First run installs everything; later runs reinstall only when the dependency
 lists change. Ctrl+C stops both servers.
 
 Options (environment variables):
-    CUBEPILOT_API_PORT   backend port   (default 8000)
-    CUBEPILOT_WEB_PORT   website port   (default 5173)
+    CUBEPILOT_API_PORT   backend port   (default 8000, or the next free one)
+    CUBEPILOT_WEB_PORT   website port   (default 5173, or the next free one)
     CUBEPILOT_NO_BROWSER=1   don't open a browser tab
 """
 
@@ -29,9 +29,6 @@ ROOT = Path(__file__).resolve().parent
 BACKEND, FRONTEND = ROOT / "backend", ROOT / "frontend"
 VENV = BACKEND / ".venv"
 VENV_PY = VENV / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
-API_PORT = int(os.environ.get("CUBEPILOT_API_PORT", "8000"))
-WEB_PORT = int(os.environ.get("CUBEPILOT_WEB_PORT", "5173"))
-URL = f"http://localhost:{WEB_PORT}"
 
 COMPILER_HELP = {
     "nt": 'Install "Microsoft C++ Build Tools" (workload: Desktop development with C++) from\n'
@@ -101,6 +98,21 @@ def port_in_use(port: int) -> bool:
     return False
 
 
+def pick_port(var: str, default: int) -> int:
+    """A port set by the user is used as-is; otherwise the default, or the next free port after it."""
+    if os.environ.get(var):
+        port = int(os.environ[var])
+        if port_in_use(port):
+            fail(f"Port {port} ({var}) is already in use. Choose another, or unset {var} to pick one automatically.")
+        return port
+    for port in range(default, default + 50):
+        if not port_in_use(port):
+            if port != default:
+                step(f"Port {default} is busy (another program is using it), using {port} instead.")
+            return port
+    fail(f"No free port found between {default} and {default + 49}. Close some programs and try again.")
+
+
 def responds(url: str) -> bool:
     try:
         with urllib.request.urlopen(url, timeout=1):
@@ -113,36 +125,35 @@ def main() -> None:
     os.chdir(ROOT)
     npm = check_tools()
     install(npm)
-    for port in (API_PORT, WEB_PORT):
-        if port_in_use(port):
-            fail(f"Port {port} is already in use (is CubePilot already running?).\n"
-                 "  Use other ports, e.g.  CUBEPILOT_API_PORT=8001 CUBEPILOT_WEB_PORT=5174  (Windows: set them with 'set' first).")
+    api_port = pick_port("CUBEPILOT_API_PORT", 8000)
+    web_port = pick_port("CUBEPILOT_WEB_PORT", 5173)
+    url = f"http://localhost:{web_port}"
 
     # Make closing the terminal / `kill` run the cleanup below, like Ctrl+C does.
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     if hasattr(signal, "SIGHUP"):
         signal.signal(signal.SIGHUP, lambda *_: sys.exit(0))
 
-    env = {**os.environ, "CUBEPILOT_API_PORT": str(API_PORT), "CUBEPILOT_WEB_PORT": str(WEB_PORT)}
+    env = {**os.environ, "CUBEPILOT_API_PORT": str(api_port), "CUBEPILOT_WEB_PORT": str(web_port)}
     procs = [
         subprocess.Popen([str(VENV_PY), "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1",
-                          "--port", str(API_PORT), "--log-level", "warning"], cwd=BACKEND, env=env),
+                          "--port", str(api_port), "--log-level", "warning"], cwd=BACKEND, env=env),
         # node + vite.js directly (not npx/npm): same on every OS and nothing left behind on exit.
-        subprocess.Popen([shutil.which("node"), "node_modules/vite/bin/vite.js", "--port", str(WEB_PORT),
+        subprocess.Popen([shutil.which("node"), "node_modules/vite/bin/vite.js", "--port", str(web_port),
                           "--strictPort", "--logLevel", "warn"], cwd=FRONTEND, env=env),
     ]
     try:
         for _ in range(120):
             if any(p.poll() is not None for p in procs):
                 fail("A server failed to start (see messages above).")
-            if responds(f"http://127.0.0.1:{API_PORT}/api/health") and responds(URL):
+            if responds(f"http://127.0.0.1:{api_port}/api/health") and responds(url):
                 break
             time.sleep(0.5)
         else:
             fail("CubePilot did not start within 60 seconds (see messages above).")
-        print(f"[ok] CubePilot is running: {URL}   (press Ctrl+C to stop)", flush=True)
+        print(f"[ok] CubePilot is running: {url}   (press Ctrl+C to stop)", flush=True)
         if not os.environ.get("CUBEPILOT_NO_BROWSER"):
-            webbrowser.open(URL)
+            webbrowser.open(url)
         while all(p.poll() is None for p in procs):
             time.sleep(0.5)
         fail("A server stopped unexpectedly (see messages above).")
